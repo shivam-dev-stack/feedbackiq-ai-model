@@ -23,12 +23,18 @@ This project maintains two separate downstream research datasets built from the 
 │   └── annotated/                       # Reserved for future human/curated labels
 ├── reports/
 │   └── dataset_audit.json               # Deterministic audit report
+├── schemas/
+│   └── annotation_v1.json               # JSON Schema Draft 2020-12 (v1.0.0)
 ├── src/
-│   └── data/
-│       ├── sealuzh_app_reviews.py       # Raw dataset download script
-│       └── prepare_dataset.py           # Validation, cleaning, and audit pipeline
+│   ├── data/
+│   │   ├── sealuzh_app_reviews.py       # Raw dataset download script
+│   │   └── prepare_dataset.py           # Validation, cleaning, and audit pipeline
+│   └── annotation/
+│       ├── create_pilot_sample.py       # Deterministic 20-record pilot sampler
+│       └── validate_annotation.py       # Strict schema & evidence validator
 ├── tests/
-│   └── test_prepare_dataset.py          # Automated unit & idempotency tests
+│   ├── test_prepare_dataset.py          # Dataset preparation tests
+│   └── test_annotation_schema.py        # Annotation schema, validator & pilot tests
 └── Readme.md
 ```
 
@@ -117,3 +123,62 @@ From [`reports/dataset_audit.json`](reports/dataset_audit.json) (pipeline `v1.1.
 | Date range | 2014-01-01 to 2017-05-02 |
 | Cleaned review length (`review_normalized`) | median 29 chars / 5 words; mean 66.023 chars / 12.3187 words |
 | Raw baseline review length (`review`) | median 26 chars / 5 words; mean 63.2973 chars / 11.7756 words |
+
+## Annotation Schema v1.0
+
+The human annotation framework lives under `schemas/annotation_v1.json` (JSON Schema Draft 2020-12, `schema_version = "1.0.0"`) and uses `review` (the authoritative, unmodified original text in `datasets/processed/app_reviews_clean.parquet`) as the single source of truth for evidence offsets.
+
+> **Rules:** Never train models yet, never generate synthetic labels, and **never** derive annotation labels from star ratings. Star ratings are source metadata only.
+
+### Label Dimensions
+
+| Dimension | Cardinality | Allowed Values |
+| --- | --- | --- |
+| `sentiment` | Single-label | `positive`, `negative`, `neutral`, `mixed`, `unclear` *(or `null` when `pending`)* |
+| `emotions` | Multi-label (unique) | `satisfaction`, `frustration`, `disappointment`, `anger`, `confusion`, `delight`, `trust`, `urgency`, `none`, `unclear` |
+| `aspects` | Multi-label (unique) | `performance`, `usability`, `reliability`, `functionality`, `design`, `pricing`, `customer_support`, `privacy_security`, `compatibility`, `content_quality`, `other`, `not_applicable` |
+| `feedback_intents` | Multi-label (unique) | `bug_report`, `feature_request`, `complaint`, `praise`, `question`, `suggestion`, `comparison`, `other`, `unclear` |
+| `topics` | Multi-label (unique) | Normalized lowercase `snake_case` identifiers (`^[a-z0-9]+(?:_[a-z0-9]+)*$`, length 2–64). Leave empty when text provides insufficient information. |
+| `confidence` | Single-label | `low`, `medium`, `high` *(or `null` when `pending`)* |
+| `annotation_status` | Workflow state | `pending`, `reviewed`, `adjudicated` |
+
+Exclusivity rules enforced by the validator:
+- `emotions`: `none` and `unclear` cannot be combined with other emotions.
+- `aspects`: `not_applicable` cannot be combined with other aspects.
+- `feedback_intents`: `unclear` cannot be combined with other intents.
+
+### Evidence & Uncertainty Guidelines
+
+- Every assigned label must be backed by verbatim evidence spans whenever the review contains identifiable evidence.
+- Each entry in `evidence` records:
+  - `dimension`: `sentiment`, `emotion`, `aspect`, `topic`, or `feedback_intent`
+  - `label` *(optional)*: specific label value in that dimension (validated against assigned labels when provided)
+  - `text`: exact verbatim substring from the original `review` string (never paraphrased or whitespace-normalized)
+  - `start_char` / `end_char`: 0-based inclusive/exclusive offsets where `review[start_char:end_char] == text`
+- Never fabricate evidence. When a label is uncertain or no identifiable span exists, record a non-empty `uncertainty_reason` (and document context in `annotator_notes`).
+- Keep annotator identities and ISO-8601 timestamps inside `annotator_metadata` (`annotator_id`, `annotated_at`, `reviewed_by`, `reviewed_at`, `adjudicated_by`, `adjudicated_at`).
+
+### Pilot Sample (`datasets/annotated/pilot_20.jsonl`)
+
+A deterministic **20-record schema-validation pilot sample** (`sample_type = "schema_validation_pilot"`, `statistically_representative = false`) containing **pending records only** (no labels pre-populated):
+
+- **20 distinct applications** (100% unique `package_name`s).
+- **Balanced star coverage for sampling only:** 4 records each for stars 1–5.
+- **5 stress-test sampling buckets** (4 records each): `short_ambiguous`, `mixed_sentiment`, `feature_request_suggestion`, `complaint_bug_report`, `praise_or_long_detailed`.
+- **Length range:** 6 to 442 characters (median 91.5 chars / 18.5 words).
+
+> This sample is strictly for validating the annotation schema and guidelines — it is **not** a statistically representative evaluation or training set.
+
+### Annotation CLI Commands
+
+Generate the deterministic pending pilot sample:
+
+```bash
+python src/annotation/create_pilot_sample.py
+```
+
+Validate any JSONL annotation file against `schemas/annotation_v1.json` and the authoritative cleaned Parquet dataset (use `--allow-multiple-annotators` for multi-annotator adjudication files where different `annotator_id`s may share a `record_id`):
+
+```bash
+python src/annotation/validate_annotation.py --input datasets/annotated/pilot_20.jsonl
+```

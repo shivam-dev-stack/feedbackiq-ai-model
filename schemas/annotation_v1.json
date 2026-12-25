@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://feedbackiq.local/schemas/annotation_v1.json",
+  "title": "FeedbackIQ Annotation Schema v1.0",
+  "description": "Strict schema for human annotations of FeedbackIQ app review records. Star ratings are source metadata only and must never be used as automatic labels.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_id",
+    "schema_version",
+    "sentiment",
+    "emotions",
+    "aspects",
+    "topics",
+    "feedback_intents",
+    "evidence",
+    "confidence",
+    "uncertainty_reason",
+    "annotator_notes",
+    "annotation_status",
+    "annotator_metadata"
+  ],
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Deterministic SHA-256 record identifier matching datasets/processed/app_reviews_clean.parquet."
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "Exact annotation schema version."
+    },
+    "sentiment": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "positive",
+        "negative",
+        "neutral",
+        "mixed",
+        "unclear",
+        null
+      ],
+      "description": "Single-label overall sentiment. Must be non-null when annotation_status is reviewed or adjudicated."
+    },
+    "emotions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "satisfaction",
+          "frustration",
+          "disappointment",
+          "anger",
+          "confusion",
+          "delight",
+          "trust",
+          "urgency",
+          "none",
+          "unclear"
+        ]
+      },
+      "description": "Multi-label emotions expressed in the review. Must be unique. 'none' and 'unclear' must not be combined with specific emotions."
+    },
+    "aspects": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "performance",
+          "usability",
+          "reliability",
+          "functionality",
+          "design",
+          "pricing",
+          "customer_support",
+          "privacy_security",
+          "compatibility",
+          "content_quality",
+          "other",
+          "not_applicable"
+        ]
+      },
+      "description": "Multi-label product aspects referenced in the review. Must be unique. 'not_applicable' must not be combined with other aspects."
+    },
+    "topics": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+        "minLength": 2,
+        "maxLength": 64
+      },
+      "description": "Normalized snake_case topic identifiers (multi-label, unique). Leave empty when text provides insufficient information."
+    },
+    "feedback_intents": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "bug_report",
+          "feature_request",
+          "complaint",
+          "praise",
+          "question",
+          "suggestion",
+          "comparison",
+          "other",
+          "unclear"
+        ]
+      },
+      "description": "Multi-label user feedback intents. Must be unique. 'unclear' should not be combined with specific intents."
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence_span"
+      },
+      "description": "Exact character-offset evidence spans pointing into the authoritative original review string."
+    },
+    "confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        null
+      ],
+      "description": "Annotator confidence level. Must be non-null when annotation_status is reviewed or adjudicated."
+    },
+    "uncertainty_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "description": "Optional explicit reason when a label or evidence span is uncertain, ambiguous, or lacks identifiable text evidence."
+    },
+    "annotator_notes": {
+      "type": "string",
+      "description": "Free-text notes documenting edge cases, reasoning, or adjudication rationale."
+    },
+    "annotation_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "reviewed",
+        "adjudicated"
+      ],
+      "description": "Workflow state of this annotation record."
+    },
+    "annotator_metadata": {
+      "$ref": "#/$defs/annotator_metadata"
+    },
+    "source": {
+      "$ref": "#/$defs/source_context",
+      "description": "Optional embedded source context for annotation tooling and pilot packets. Must match the authoritative cleaned Parquet dataset."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "annotation_status": {
+            "enum": [
+              "reviewed",
+              "adjudicated"
+            ]
+          }
+        },
+        "required": [
+          "annotation_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sentiment": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "neutral",
+              "mixed",
+              "unclear"
+            ]
+          },
+          "emotions": {
+            "minItems": 1
+          },
+          "aspects": {
+            "minItems": 1
+          },
+          "feedback_intents": {
+            "minItems": 1
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "evidence_span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimension",
+        "text",
+        "start_char",
+        "end_char"
+      ],
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "sentiment",
+            "emotion",
+            "aspect",
+            "topic",
+            "feedback_intent"
+          ],
+          "description": "Label dimension supported by this exact evidence span."
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Optional specific label value within the referenced dimension that this span supports."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact verbatim substring from the original review string (review[start_char:end_char])."
+        },
+        "start_char": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Inclusive 0-based start character offset into the original review string."
+        },
+        "end_char": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Exclusive end character offset into the original review string (must satisfy start_char < end_char <= len(review))."
+        }
+      }
+    },
+    "annotator_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "annotator_id",
+        "annotated_at",
+        "reviewed_by",
+        "reviewed_at",
+        "adjudicated_by",
+        "adjudicated_at"
+      ],
+      "properties": {
+        "annotator_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "annotated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "reviewed_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "reviewed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "adjudicated_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "adjudicated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "source_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package_name",
+        "review",
+        "date",
+        "star"
+      ],
+      "properties": {
+        "package_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "review": {
+          "type": "string",
+          "description": "Authoritative original unmodified review text from app_reviews_clean.parquet."
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "star": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Original star rating metadata for sampling/context only; never use as a label."
+        },
+        "sample_metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sample_type",
+            "statistically_representative",
+            "selection_bucket",
+            "selection_index"
+          ],
+          "properties": {
+            "sample_type": {
+              "type": "string",
+              "const": "schema_validation_pilot"
+            },
+            "statistically_representative": {
+              "type": "boolean",
+              "const": false
+            },
+            "selection_bucket": {
+              "type": "string",
+              "minLength": 1
+            },
+            "selection_index": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

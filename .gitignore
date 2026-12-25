@@ -1,0 +1,53 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environments & packaging
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Jupyter & notebook artifacts
+.ipynb_checkpoints/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# ML experiment tracking & model artifacts
+mlruns/
+wandb/
+model-registry/*
+!model-registry/.gitkeep
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# Logs & temporary files
+*.log
+*.tmp
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Note: datasets/raw/*.parquet and datasets/processed/*.parquet are currently
+# tracked in this repo. Uncomment below (and run `git rm --cached`) if you want
+# to stop tracking large binary datasets in Git.
+# datasets/raw/*.parquet
+# datasets/processed/*.parquet
