@@ -1,0 +1,212 @@
+{
+  "pipeline_version": "1.1.0",
+  "dataset_name": "sealuzh/app_reviews",
+  "date_format": "%B %d %Y",
+  "original_row_count": 288065,
+  "cleaned_row_count": 273120,
+  "exact_duplicate_count": 14945,
+  "raw_exact_duplicate_count": 14945,
+  "normalization_induced_duplicate_candidate_count": 9,
+  "duplicates_summary": {
+    "raw_exact_duplicates": {
+      "removed": true,
+      "count": 14945,
+      "total_rows_involved": 20774,
+      "basis": [
+        "package_name",
+        "review",
+        "date",
+        "star"
+      ],
+      "description": "Rows strictly identical across all four raw required columns before whitespace normalization or date parsing."
+    },
+    "normalization_induced_duplicate_candidates": {
+      "removed": false,
+      "count": 9,
+      "total_rows_involved": 18,
+      "basis": [
+        "package_name",
+        "review_normalized",
+        "date",
+        "star"
+      ],
+      "description": "Distinct raw records that match across package_name, date, star, and review_normalized only after whitespace normalization. Retained in the cleaned dataset."
+    },
+    "repeated_review_text": {
+      "removed": false,
+      "raw_extra_rows": 52710,
+      "raw_total_rows_involved": 61324,
+      "normalized_extra_rows": 52780,
+      "normalized_total_rows_involved": 61408,
+      "basis": [
+        "review",
+        "review_normalized"
+      ],
+      "description": "Records sharing identical review text across different apps, dates, or star ratings. Retained in the cleaned dataset."
+    }
+  },
+  "missing_values": {
+    "package_name": 0,
+    "review": 0,
+    "date": 0,
+    "star": 0
+  },
+  "cleaned_missing_values": {
+    "package_name": 0,
+    "review": 0,
+    "review_normalized": 0,
+    "date": 0,
+    "star": 0
+  },
+  "empty_or_whitespace_only_values": {
+    "package_name": 0,
+    "review": 0,
+    "date": 0
+  },
+  "validation_issues": {
+    "invalid_ratings": {
+      "valid_values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "missing_count": 0,
+      "non_numeric_count": 0,
+      "non_integer_count": 0,
+      "out_of_range_count": 0,
+      "invalid_count": 0,
+      "sample_invalid_values": []
+    },
+    "invalid_dates": {
+      "date_format": "%B %d %Y",
+      "missing_input_count": 0,
+      "invalid_count": 0,
+      "sample_invalid_values": []
+    },
+    "whitespace_normalized_reviews": 38541
+  },
+  "rating_distribution": {
+    "1": 39454,
+    "2": 13157,
+    "3": 22646,
+    "4": 36101,
+    "5": 161762
+  },
+  "raw_rating_distribution": {
+    "1": 39984,
+    "2": 13264,
+    "3": 23196,
+    "4": 37247,
+    "5": 174374
+  },
+  "unique_application_count": 395,
+  "raw_unique_application_count": 395,
+  "review_length_stats": {
+    "count": 273120,
+    "word_count_method": {
+      "name": "unicode_whitespace_delimited_tokens",
+      "definition": "Count tokens produced by Python str.split() on non-null text (splits on arbitrary Unicode whitespace runs; equivalent to regex \\S+). Empty or whitespace-only strings yield 0 tokens. Punctuation attached to tokens is not split, and zero-width format characters are preserved.",
+      "source_column": "review_normalized"
+    },
+    "chars": {
+      "min": 1,
+      "p25": 12.0,
+      "median": 29.0,
+      "p75": 81.0,
+      "p95": 251.0,
+      "max": 2323,
+      "mean": 66.023,
+      "std": 94.4592
+    },
+    "words": {
+      "min": 1,
+      "p25": 2.0,
+      "median": 5.0,
+      "p75": 15.0,
+      "p95": 46.0,
+      "max": 422,
+      "mean": 12.3187,
+      "std": 17.3406
+    },
+    "short_review_counts": {
+      "chars_le_5": 21096,
+      "chars_le_10": 60614,
+      "words_le_2": 78220
+    },
+    "chars_raw": {
+      "min": 1,
+      "p25": 12.0,
+      "median": 29.0,
+      "p75": 82.0,
+      "p95": 252.0,
+      "max": 2335,
+      "mean": 66.2933,
+      "std": 95.0161
+    }
+  },
+  "review_length_stats_raw_baseline": {
+    "count": 288065,
+    "word_count_method": {
+      "name": "unicode_whitespace_delimited_tokens",
+      "definition": "Count tokens produced by Python str.split() on non-null text (splits on arbitrary Unicode whitespace runs; equivalent to regex \\S+). Empty or whitespace-only strings yield 0 tokens. Punctuation attached to tokens is not split, and zero-width format characters are preserved.",
+      "source_column": "review (raw, pre-deduplication)"
+    },
+    "chars": {
+      "min": 1,
+      "p25": 10.0,
+      "median": 26.0,
+      "p75": 77.0,
+      "p95": 246.0,
+      "max": 2335,
+      "mean": 63.2973,
+      "std": 93.4779
+    },
+    "words": {
+      "min": 1,
+      "p25": 2.0,
+      "median": 5.0,
+      "p75": 14.0,
+      "p95": 45.0,
+      "max": 422,
+      "mean": 11.7756,
+      "std": 17.0587
+    },
+    "short_review_counts": {
+      "chars_le_5": 29794,
+      "chars_le_10": 73743,
+      "words_le_2": 91397
+    }
+  },
+  "date_range": {
+    "min": "2014-01-01",
+    "max": "2017-05-02"
+  },
+  "schema": {
+    "record_id": "str",
+    "package_name": "str",
+    "review": "str",
+    "review_normalized": "str",
+    "date": "datetime64[us]",
+    "star": "int8"
+  },
+  "research_constraints": {
+    "raw_dataset_modified": false,
+    "original_review_text_preserved": true,
+    "normalized_review_text_stored_separately": true,
+    "deduplicated_on_raw_values_only": true,
+    "exact_duplicates_only_removed": true,
+    "normalization_induced_candidates_retained": true,
+    "repeated_review_text_retained": true,
+    "short_reviews_retained": true,
+    "labels_fabricated": false,
+    "star_ratings_treated_as_sentiment": false
+  },
+  "io": {
+    "input_file": "app_reviews.parquet",
+    "input_sha256": "b119994aa8743664374541be279cbb3bad149a541a03dd3fa088fbcf65ebcfd6",
+    "output_file": "app_reviews_clean.parquet",
+    "output_sha256": "49476aa8606e45b773974c54e7c046c1bcd5e63af9bb0743f27e0288044d4897"
+  }
+}
